@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/DishanRajapaksha/industrial-cli-kit/safety"
 	"github.com/DishanRajapaksha/opc-ua-cli/internal/config"
 	"github.com/DishanRajapaksha/opc-ua-cli/internal/domain"
 	"github.com/DishanRajapaksha/opc-ua-cli/internal/output"
@@ -320,8 +321,9 @@ func (a *App) write(args []string) error {
 	if err := validateSnapshotFormat(common.format); err != nil {
 		return err
 	}
-	if *dryRun && *yes {
-		return errors.New("--dry-run and --yes cannot be used together")
+	mode, err := safety.Resolve(*yes, *dryRun)
+	if err != nil {
+		return fmt.Errorf("%w: %v", uaclient.ErrValidation, err)
 	}
 	writeItems := make([]writeItem, 0, len(items)+1)
 	for _, raw := range items {
@@ -356,7 +358,7 @@ func (a *App) write(args []string) error {
 		fmt.Fprintf(a.out, "Item %d Value: %s\n", i+1, item.Value)
 	}
 
-	if !*yes {
+	if mode == safety.DryRun {
 		fmt.Fprintln(a.out, "Dry run: write request not sent")
 		return nil
 	}
